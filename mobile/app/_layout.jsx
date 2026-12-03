@@ -7,7 +7,6 @@ import { ThemeProvider, useTheme, useThemedColors } from "../src/theme";
 import { AuthProvider, useAuth } from "../src/AuthContext";
 import { RoleProvider, useRole } from "../src/RoleContext";
 import { setupNotificationChannels } from "../src/notificationManager";
-import PostCallCoordinator from "../src/PostCallCoordinator";
 
 // ── Notification tap handler ──────────────────────────────────────────────────
 function NotificationHandler() {
@@ -82,7 +81,6 @@ function Shell() {
       <StatusBar style={isDark ? "light" : "dark"} />
       <AuthGate />
       <NotificationHandler />
-      <PostCallCoordinator />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#FFFFFF" } }}>
         <Stack.Screen name="intro" options={{ animationEnabled: false }} />
         <Stack.Screen name="login-selector" options={{ animationEnabled: true }} />

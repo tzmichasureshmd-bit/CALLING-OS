@@ -2,7 +2,6 @@ import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { useAutoSync } from "../../src/syncService";
 import EmployeeDock from "../../src/EmployeeDock";
-import PostCallPopup from "../../src/PostCallPopup";
 
 export default function EmployeeLayout() {
   useAutoSync(true);
@@ -21,7 +20,6 @@ export default function EmployeeLayout() {
         <Tabs.Screen name="sync-status"          options={{ href: null }} />
         <Tabs.Screen name="reports"              options={{ href: null }} />
       </Tabs>
-      <PostCallPopup />
     </View>
   );
 }

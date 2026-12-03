@@ -5,14 +5,12 @@ import * as TaskManager from "expo-task-manager";
 import * as BackgroundFetch from "expo-background-fetch";
 import { useAuth } from "./AuthContext";
 import {
-  getRealCallLog,
   getRecentCalls,
   getCallsLastDays,
   findRecordingForCall,
   uploadRecording,
 } from "./callLogService";
 import {
-  upsertCallStatus,
   updateSyncStatus,
   updateRecordingStatus,
   updateTranscriptStatus,
@@ -26,8 +24,6 @@ import {
   notifyRecordingUploaded,
 } from "./notificationManager";
 import { checkPermissions, startCallLogObserver, stopCallLogObserver } from "./nativeModules";
-import { enqueuePostCall } from "./pendingPostCallStore";
-import { queuePendingCall, removePendingCall } from "./pendingCallSyncStore";
 import { api, BASE_URL } from "./api";
 import { isRecordingEnabled as getRecordingEnabledPreference } from "./recordingPreferences";
 
@@ -180,7 +176,6 @@ async function directSync(deviceId, calls) {
 
     // Notify and kick off recording check for confirmed calls
     for (const c of confirmed) {
-      enqueuePostCall(c).catch(() => {});
       notifyCallCompleted(c).catch(() => {});
       _checkAndUploadRecording(c).catch(() => {});
     }
@@ -300,11 +295,7 @@ export async function syncSelectedCall(deviceId, call) {
   if (!deviceId || !call?.client_event_id) {
     return { accepted: 0, duplicates: 0, failed: 1, total: 1, error: "Call is not ready to sync" };
   }
-  const result = await directSync(deviceId, [call]);
-  if ((result.failed || 0) === 0) {
-    await removePendingCall(call.client_event_id);
-  }
-  return result;
+  return await directSync(deviceId, [call]);
 }
 
 // ── Main sync cycle ───────────────────────────────────────────────────────────
@@ -353,18 +344,8 @@ async function _runSyncCycle(deviceId, mode) {
     const newCalls = eligibleCalls.filter(c => !_sessionConfirmed.has(c.client_event_id));
     if (!newCalls.length) return { accepted: 0, duplicates: 0, failed: 0, total: 0 };
 
-    console.log(`[CALL_SYNC_PENDING_APPROVAL] mode=${mode} pending_calls=${newCalls.length} ts=${Date.now()}`);
-    newCalls.forEach((call) => {
-      upsertCallStatus(call.client_event_id, {
-        sync_status: STATUS.DETECTED,
-        phone_number: call.phone_number,
-        call_type: call.call_type,
-        duration_seconds: call.duration_seconds,
-        start_time: call.start_time,
-      });
-    });
-    await Promise.all(newCalls.map((call) => queuePendingCall(call)));
-    return { accepted: 0, duplicates: 0, failed: 0, queued: newCalls.length, total: newCalls.length };
+    console.log(`[CALL_SYNC_AUTO] mode=${mode} new_calls=${newCalls.length} ts=${Date.now()}`);
+    return await directSync(deviceId, newCalls);
   } catch (e) {
     console.warn(`[SYNC_CYCLE_ERROR] mode=${mode} error=${e?.message} ts=${Date.now()}`);
     return { accepted: 0, duplicates: 0, failed: 1, total: 0, error: e?.message || "Sync failed" };
