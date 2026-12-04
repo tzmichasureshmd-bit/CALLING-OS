@@ -2,7 +2,7 @@
   "expo": {
     "name": "CallNexa",
     "slug": "callnexa",
-    "version": "1.1.29",
+    "version": "1.1.30",
     "orientation": "portrait",
     "scheme": "callnexa",
     "userInterfaceStyle": "automatic",
@@ -41,7 +41,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.WAKE_LOCK"
       ],
-      "versionCode": 30
+      "versionCode": 31
     },
     "plugins": [
       "expo-router",
